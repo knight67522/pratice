@@ -1,0 +1,909 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+  Settings, RefreshCw, Check, X, ChevronRight, BarChart2, BookOpen, 
+  GraduationCap, Volume2, Plane, Coffee, Grid, Clock, ArrowLeft, LogOut
+} from 'lucide-react';
+
+/**
+ * [DATABASE] 
+ * 데이터 풀 대규모 확장 (기존 + 신규 50개 이상 추가)
+ */
+
+// 1. 영어 문장 (English Sentences)
+const ENGLISH_SENTENCES_POOL = [
+  // --- EASY (초급: 인사, 날씨, 기본 표현) ---
+  { content: "How are you?", translation: "잘 지내세요?", level: "easy", topic: "social", lang: "en" },
+  { content: "See you later.", translation: "나중에 봐요.", level: "easy", topic: "social", lang: "en" },
+  { content: "It's raining outside.", translation: "밖에 비가 와요.", level: "easy", topic: "weather", lang: "en" },
+  { content: "I like apples.", translation: "저는 사과를 좋아해요.", level: "easy", topic: "food", lang: "en" },
+  { content: "Where is the bathroom?", translation: "화장실이 어디인가요?", level: "easy", topic: "travel", lang: "en" },
+  { content: "I'm sorry.", translation: "미안해요.", level: "easy", topic: "social", lang: "en" },
+  { content: "What time is it?", translation: "몇 시인가요?", level: "easy", topic: "basic", lang: "en" },
+  { content: "Thank you very much.", translation: "정말 감사합니다.", level: "easy", topic: "social", lang: "en" },
+  { content: "My name is Kim.", translation: "제 이름은 김입니다.", level: "easy", topic: "intro", lang: "en" },
+  { content: "I am a student.", translation: "저는 학생입니다.", level: "easy", topic: "intro", lang: "en" },
+  { content: "It is cold.", translation: "추워요.", level: "easy", topic: "weather", lang: "en" },
+  { content: "Do you have water?", translation: "물 있나요?", level: "easy", topic: "food", lang: "en" },
+  { content: "Good morning.", translation: "좋은 아침이에요.", level: "easy", topic: "social", lang: "en" },
+  { content: "Excuse me.", translation: "실례합니다.", level: "easy", topic: "basic", lang: "en" },
+  { content: "Help me.", translation: "도와주세요.", level: "easy", topic: "basic", lang: "en" },
+  // (New Easy)
+  { content: "I'm hungry.", translation: "배고파요.", level: "easy", topic: "basic", lang: "en" },
+  { content: "I don't know.", translation: "모르겠어요.", level: "easy", topic: "basic", lang: "en" },
+  { content: "Good night.", translation: "안녕히 주무세요.", level: "easy", topic: "social", lang: "en" },
+  { content: "Yes, please.", translation: "네, 부탁합니다.", level: "easy", topic: "basic", lang: "en" },
+  { content: "No, thank you.", translation: "아니요, 괜찮습니다.", level: "easy", topic: "basic", lang: "en" },
+  { content: "I'm tired.", translation: "피곤해요.", level: "easy", topic: "health", lang: "en" },
+  { content: "Where are you from?", translation: "어디서 오셨어요?", level: "easy", topic: "intro", lang: "en" },
+  { content: "Have a nice day.", translation: "좋은 하루 보내세요.", level: "easy", topic: "social", lang: "en" },
+  { content: "It's delicious.", translation: "맛있어요.", level: "easy", topic: "food", lang: "en" },
+  { content: "How much is this?", translation: "이거 얼마인가요?", level: "easy", topic: "shopping", lang: "en" },
+  { content: "Can I use Wi-Fi?", translation: "와이파이 쓸 수 있나요?", level: "easy", topic: "travel", lang: "en" },
+  { content: "Wait a moment.", translation: "잠시만요.", level: "easy", topic: "basic", lang: "en" },
+  { content: "I speak a little English.", translation: "영어를 조금 할 줄 알아요.", level: "easy", topic: "intro", lang: "en" },
+  { content: "Let's go.", translation: "갑시다.", level: "easy", topic: "basic", lang: "en" },
+  { content: "Where is the subway station?", translation: "지하철역이 어디예요?", level: "easy", topic: "travel", lang: "en" },
+  { content: "I need a doctor.", translation: "의사가 필요해요.", level: "easy", topic: "health", lang: "en" },
+
+  // --- MEDIUM (중급: 여행, 쇼핑, 직장) ---
+  { content: "I'd like to make a reservation.", translation: "예약을 하고 싶은데요.", level: "medium", topic: "travel", lang: "en" },
+  { content: "Could you wrap this up for me?", translation: "이것 좀 포장해 주시겠어요?", level: "medium", topic: "dining", lang: "en" },
+  { content: "I'm feeling a bit under the weather.", translation: "몸 컨디션이 좀 안 좋아요.", level: "medium", topic: "health", lang: "en" },
+  { content: "Let's call it a day.", translation: "오늘은 이만 마칩시다.", level: "medium", topic: "work", lang: "en" },
+  { content: "It totally slipped my mind.", translation: "깜빡 잊어버렸어요.", level: "medium", topic: "social", lang: "en" },
+  { content: "I'm swamped with work today.", translation: "오늘 일이 너무 많아 정신이 없어요.", level: "medium", topic: "work", lang: "en" },
+  { content: "Do you accept Apple Pay?", translation: "애플페이 되나요?", level: "medium", topic: "shopping", lang: "en" },
+  { content: "I'm into street dance these days.", translation: "요즘 스트릿 댄스에 빠져 있어요.", level: "medium", topic: "hobby", lang: "en" },
+  { content: "It's not rocket science.", translation: "그렇게 어려운 거 아니에요.", level: "medium", topic: "basic", lang: "en" },
+  { content: "Can I get a refund on this?", translation: "이거 환불 받을 수 있을까요?", level: "medium", topic: "shopping", lang: "en" },
+  { content: "Does this bus go to the airport?", translation: "이 버스 공항 가나요?", level: "medium", topic: "transport", lang: "en" },
+  { content: "I have a craving for pizza.", translation: "피자가 너무 땡겨요.", level: "medium", topic: "food", lang: "en" },
+  { content: "Let's agree to disagree.", translation: "서로 의견이 다름을 인정합시다.", level: "medium", topic: "discussion", lang: "en" },
+  { content: "I'm running a bit late.", translation: "제가 조금 늦을 것 같아요.", level: "medium", topic: "social", lang: "en" },
+  { content: "Keep up the good work.", translation: "계속 수고해 주세요.", level: "medium", topic: "work", lang: "en" },
+  { content: "It's a blessing in disguise.", translation: "전화위복이네요.", level: "medium", topic: "idiom", lang: "en" },
+  { content: "I'm broke.", translation: "나 빈털터리야.", level: "medium", topic: "social", lang: "en" },
+  { content: "Could you do me a favor?", translation: "부탁 하나 들어주실 수 있나요?", level: "medium", topic: "social", lang: "en" },
+  // (New Medium)
+  { content: "Do you have a vegetarian menu?", translation: "채식 메뉴가 있나요?", level: "medium", topic: "dining", lang: "en" },
+  { content: "My phone battery is dead.", translation: "핸드폰 배터리가 다 됐어요.", level: "medium", topic: "tech", lang: "en" },
+  { content: "Can I try this on?", translation: "이거 입어봐도 되나요?", level: "medium", topic: "shopping", lang: "en" },
+  { content: "Is there a discount for students?", translation: "학생 할인이 있나요?", level: "medium", topic: "shopping", lang: "en" },
+  { content: "I'm looking for a gift for my friend.", translation: "친구 선물을 찾고 있어요.", level: "medium", topic: "shopping", lang: "en" },
+  { content: "Could you take a picture of us?", translation: "저희 사진 좀 찍어주시겠어요?", level: "medium", topic: "travel", lang: "en" },
+  { content: "I'd like to check out now.", translation: "지금 체크아웃 하고 싶어요.", level: "medium", topic: "travel", lang: "en" },
+  { content: "Can you recommend a local restaurant?", translation: "현지 맛집을 추천해 주실 수 있나요?", level: "medium", topic: "travel", lang: "en" },
+  { content: "I think I left my bag on the bus.", translation: "버스에 가방을 두고 내린 것 같아요.", level: "medium", topic: "travel", lang: "en" },
+  { content: "This isn't what I ordered.", translation: "이건 제가 주문한 게 아니에요.", level: "medium", topic: "dining", lang: "en" },
+  { content: "Could you speak a little slower?", translation: "조금만 천천히 말씀해 주시겠어요?", level: "medium", topic: "basic", lang: "en" },
+  { content: "I'm looking forward to it.", translation: "정말 기대되네요.", level: "medium", topic: "social", lang: "en" },
+  { content: "Let's keep in touch.", translation: "계속 연락하고 지내요.", level: "medium", topic: "social", lang: "en" },
+  { content: "I have a bad headache.", translation: "두통이 심해요.", level: "medium", topic: "health", lang: "en" },
+  { content: "What's the Wi-Fi password?", translation: "와이파이 비밀번호가 뭐예요?", level: "medium", topic: "tech", lang: "en" },
+  { content: "Can I charge my phone here?", translation: "여기서 핸드폰 충전해도 되나요?", level: "medium", topic: "tech", lang: "en" },
+  { content: "It's on the house.", translation: "서비스(무료)입니다.", level: "medium", topic: "dining", lang: "en" },
+  { content: "I'll pick you up.", translation: "제가 데리러 갈게요.", level: "medium", topic: "social", lang: "en" },
+
+  // --- HARD (고급: 비즈니스, 관용구, 토론) ---
+  { content: "The implications of this decision are significant.", translation: "이 결정의 여파는 상당할 것입니다.", level: "hard", topic: "business", lang: "en" },
+  { content: "I'd like to touch base with you regarding the project.", translation: "프로젝트와 관련해서 이야기 좀 나누고 싶습니다.", level: "hard", topic: "work", lang: "en" },
+  { content: "It's crucial to align our strategies.", translation: "우리의 전략을 일치시키는 것이 중요합니다.", level: "hard", topic: "business", lang: "en" },
+  { content: "Let's play it by ear.", translation: "상황 봐서 결정합시다.", level: "hard", topic: "idiom", lang: "en" },
+  { content: "Don't beat around the bush.", translation: "돌려 말하지 마세요.", level: "hard", topic: "idiom", lang: "en" },
+  { content: "I beg to differ on that point.", translation: "그 점에 대해서는 의견이 다릅니다.", level: "hard", topic: "discussion", lang: "en" },
+  { content: "We need to think outside the box.", translation: "고정관념을 깰 필요가 있습니다.", level: "hard", topic: "idiom", lang: "en" },
+  { content: "That's the elephant in the room.", translation: "그건 모두가 알지만 말하기 꺼리는 문제예요.", level: "hard", topic: "idiom", lang: "en" },
+  { content: "His argument was quite compelling.", translation: "그의 주장은 꽤 설득력이 있었습니다.", level: "hard", topic: "discussion", lang: "en" },
+  { content: "Ambiguity leads to confusion.", translation: "모호함은 혼란을 초래합니다.", level: "hard", topic: "academic", lang: "en" },
+  // (New Hard)
+  { content: "I'm torn between the two options.", translation: "두 선택지 사이에서 고민 중이에요.", level: "hard", topic: "decision", lang: "en" },
+  { content: "Let's call a spade a spade.", translation: "솔직하게 사실대로 말합시다.", level: "hard", topic: "idiom", lang: "en" },
+  { content: "It's just a drop in the bucket.", translation: "그건 새 발의 피에 불과해요.", level: "hard", topic: "idiom", lang: "en" },
+  { content: "Don't put all your eggs in one basket.", translation: "한 우물만 파지 마세요(위험 분산 하세요).", level: "hard", topic: "idiom", lang: "en" },
+  { content: "He is sitting on the fence.", translation: "그는 결정을 내리지 않고 관망 중입니다.", level: "hard", topic: "idiom", lang: "en" },
+  { content: "I'm feeling a bit burnt out.", translation: "나 지금 좀 번아웃 온 것 같아.", level: "hard", topic: "health", lang: "en" },
+  { content: "It's a long shot, but worth a try.", translation: "가능성은 희박하지만, 시도해 볼 가치는 있어요.", level: "hard", topic: "business", lang: "en" },
+  { content: "Let's cut to the chase.", translation: "본론으로 바로 들어갑시다.", level: "hard", topic: "idiom", lang: "en" },
+  { content: "I'll play devil's advocate.", translation: "제가 반대 입장에서 한번 말해볼게요.", level: "hard", topic: "discussion", lang: "en" },
+  { content: "We need to address the bottleneck.", translation: "우리는 병목 현상을 해결해야 합니다.", level: "hard", topic: "business", lang: "en" },
+  { content: "That's a valid point.", translation: "타당한 지적입니다.", level: "hard", topic: "discussion", lang: "en" },
+  { content: "Can we reschedule our meeting?", translation: "회의 일정을 다시 잡아도 될까요?", level: "hard", topic: "business", lang: "en" },
+  { content: "Please keep me in the loop.", translation: "어떻게 진행되는지 계속 공유해 주세요.", level: "hard", topic: "business", lang: "en" },
+  { content: "It's up in the air.", translation: "아직 미정입니다.", level: "hard", topic: "idiom", lang: "en" },
+  { content: "Bite the bullet.", translation: "이를 악물고 참아라(어려움을 감내해라).", level: "hard", topic: "idiom", lang: "en" },
+];
+
+// 2. 일본어 문장 (Japanese Sentences)
+const JAPANESE_SENTENCES_POOL = [
+  // --- EASY (초급: 히라가나 위주, 기본 인사) ---
+  { content: "はじめまして。", translation: "처음 뵙겠습니다.", level: "easy", topic: "greeting", lang: "jp" },
+  { content: "ありがとう。", translation: "고마워.", level: "easy", topic: "greeting", lang: "jp" },
+  { content: "これは なんですか？", translation: "이것은 무엇입니까?", level: "easy", topic: "basic", lang: "jp" },
+  { content: "といれは どこですか？", translation: "화장실은 어디입니까?", level: "easy", topic: "travel", lang: "jp" },
+  { content: "みずを ください。", translation: "물 주세요.", level: "easy", topic: "restaurant", lang: "jp" },
+  { content: "おいしいです。", translation: "맛있습니다.", level: "easy", topic: "food", lang: "jp" },
+  { content: "いくらですか？", translation: "얼마입니까?", level: "easy", topic: "shopping", lang: "jp" },
+  { content: "すみません。", translation: "죄송합니다/저기요.", level: "easy", topic: "basic", lang: "jp" },
+  { content: "わたしは かんこくじんです。", translation: "저는 한국인입니다.", level: "easy", topic: "intro", lang: "jp" },
+  { content: "おはようございます。", translation: "좋은 아침입니다.", level: "easy", topic: "greeting", lang: "jp" },
+  { content: "はい、そうです。", translation: "네, 그렇습니다.", level: "easy", topic: "basic", lang: "jp" },
+  { content: "いいえ、ちがいます。", translation: "아니요, 틀립니다.", level: "easy", topic: "basic", lang: "jp" },
+  { content: "わかりました。", translation: "알겠습니다.", level: "easy", topic: "basic", lang: "jp" },
+  // (New Easy)
+  { content: "ごめんなさい。", translation: "미안합니다.", level: "easy", topic: "basic", lang: "jp" },
+  { content: "おなかが すきました。", translation: "배가 고픕니다.", level: "easy", topic: "basic", lang: "jp" },
+  { content: "おやすみなさい。", translation: "안녕히 주무세요.", level: "easy", topic: "greeting", lang: "jp" },
+  { content: "だいじょうぶです。", translation: "괜찮습니다.", level: "easy", topic: "basic", lang: "jp" },
+  { content: "すきです。", translation: "좋아합니다.", level: "easy", topic: "emotion", lang: "jp" },
+  { content: "わかりません。", translation: "모르겠습니다.", level: "easy", topic: "basic", lang: "jp" },
+  { content: "もういちど おねがいします。", translation: "다시 한번 부탁합니다.", level: "easy", topic: "basic", lang: "jp" },
+  { content: "ここは どこですか？", translation: "여기는 어디입니까?", level: "easy", topic: "travel", lang: "jp" },
+  { content: "これを ください。", translation: "이것을 주세요.", level: "easy", topic: "shopping", lang: "jp" },
+  { content: "えきは どこですか？", translation: "역은 어디입니까?", level: "easy", topic: "travel", lang: "jp" },
+  { content: "たすけて ください。", translation: "도와주세요.", level: "easy", topic: "emergency", lang: "jp" },
+  { content: "にほんごが わかりません。", translation: "일본어를 모릅니다.", level: "easy", topic: "intro", lang: "jp" },
+  { content: "また あいましょう。", translation: "또 만납시다.", level: "easy", topic: "social", lang: "jp" },
+  { content: "たのしいです。", translation: "즐겁습니다.", level: "easy", topic: "emotion", lang: "jp" },
+  { content: "あついです。", translation: "덥습니다.", level: "easy", topic: "weather", lang: "jp" },
+  { content: "さむいです。", translation: "춥습니다.", level: "easy", topic: "weather", lang: "jp" },
+
+  // --- MEDIUM (중급) ---
+  { content: "しゃしんを とっても いいですか？", translation: "사진을 찍어도 괜찮습니까?", level: "medium", topic: "travel", lang: "jp" },
+  { content: "えきまで どうやって いきますか？", translation: "역까지 어떻게 가나요?", level: "medium", topic: "transport", lang: "jp" },
+  { content: "おすすめの メニューは ありますか？", translation: "추천 메뉴가 있나요?", level: "medium", topic: "restaurant", lang: "jp" },
+  { content: "すこし やすくして いただけませんか？", translation: "조금 깎아주실 수 없나요?", level: "medium", topic: "shopping", lang: "jp" },
+  { content: "きぶんが わるいので びょういんに いきたいです。", translation: "몸이 안 좋아서 병원에 가고 싶어요.", level: "medium", topic: "health", lang: "jp" },
+  { content: "にほんごを べんきょうして います。", translation: "일본어를 공부하고 있습니다.", level: "medium", topic: "study", lang: "jp" },
+  { content: "この ばすは しぶやに とまりますか？", translation: "이 버스는 시부야에 서나요?", level: "medium", topic: "transport", lang: "jp" },
+  { content: "おあじは いかがですか？", translation: "맛은 어떠세요?", level: "medium", topic: "restaurant", lang: "jp" },
+  { content: "カードで はらえますか？", translation: "카드로 낼 수 있나요?", level: "medium", topic: "shopping", lang: "jp" },
+  { content: "ちょっと まって ください。", translation: "잠시만 기다려 주세요.", level: "medium", topic: "basic", lang: "jp" },
+  { content: "これを きてみても いいですか？", translation: "이거 입어봐도 되나요?", level: "medium", topic: "shopping", lang: "jp" },
+  // (New Medium)
+  { content: "おかいけいを おねがいします。", translation: "계산을 부탁합니다.", level: "medium", topic: "restaurant", lang: "jp" },
+  { content: "Wi-Fiの パスワードは なんですか？", translation: "와이파이 비밀번호는 무엇입니까?", level: "medium", topic: "tech", lang: "jp" },
+  { content: "スマホの じゅうでんが きれそうです。", translation: "스마트폰 충전이 끊길 것 같아요(배터리가 없어요).", level: "medium", topic: "tech", lang: "jp" },
+  { content: "にもつを あずかって もらえますか？", translation: "짐을 맡아 주실 수 있나요?", level: "medium", topic: "travel", lang: "jp" },
+  { content: "ベジタリアンの メニューは ありますか？", translation: "채식 메뉴가 있나요?", level: "medium", topic: "restaurant", lang: "jp" },
+  { content: "ちかくに コンビニは ありますか？", translation: "근처에 편의점이 있나요?", level: "medium", topic: "travel", lang: "jp" },
+  { content: "えいごの メニューは ありますか？", translation: "영어 메뉴판 있나요?", level: "medium", topic: "restaurant", lang: "jp" },
+  { content: "ごちそうさまでした。", translation: "잘 먹었습니다.", level: "medium", topic: "restaurant", lang: "jp" },
+  { content: "ただいま まんせきです。", translation: "지금은 만석입니다.", level: "medium", topic: "restaurant", lang: "jp" },
+  { content: "なんじに チェックアウト ですか？", translation: "몇 시에 체크아웃 입니까?", level: "medium", topic: "travel", lang: "jp" },
+  { content: "タクシーを よんで ください。", translation: "택시를 불러 주세요.", level: "medium", topic: "transport", lang: "jp" },
+  { content: "りょうしゅうしょを ください。", translation: "영수증을 주세요.", level: "medium", topic: "shopping", lang: "jp" },
+  { content: "おみやげを さがして います。", translation: "선물(기념품)을 찾고 있습니다.", level: "medium", topic: "shopping", lang: "jp" },
+  { content: "あたまが いたい です。", translation: "머리가 아픕니다.", level: "medium", topic: "health", lang: "jp" },
+  { content: "ゆっくり はなして ください。", translation: "천천히 말해 주세요.", level: "medium", topic: "basic", lang: "jp" },
+  { content: "テイクアウト できますか？", translation: "포장 되나요?", level: "medium", topic: "restaurant", lang: "jp" },
+
+  // --- HARD (고급) ---
+  { content: "おてつだい しましょうか？", translation: "도와 드릴까요? (겸양어)", level: "hard", topic: "polite", lang: "jp" },
+  { content: "ごめいわくを おかけして もうしわけありません。", translation: "폐를 끼쳐드려 정말 죄송합니다.", level: "hard", topic: "business", lang: "jp" },
+  { content: "その けんについては かくにんしてから ごれんらく します。", translation: "그 건에 대해서는 확인 후 연락드리겠습니다.", level: "hard", topic: "business", lang: "jp" },
+  { content: "ごきょうりょく ありがとうございます。", translation: "협력해 주셔서 감사합니다.", level: "hard", topic: "business", lang: "jp" },
+  { content: "てんきよほうに よると あしたは あめだそうです。", translation: "일기예보에 의하면 내일은 비라고 합니다.", level: "hard", topic: "weather", lang: "jp" },
+  // (New Hard)
+  { content: "かんがえさせて ください。", translation: "생각하게 해주세요 (고민 좀 해볼게요).", level: "hard", topic: "business", lang: "jp" },
+  { content: "なるほど、そういうこと ですね。", translation: "과연, 그런 거군요.", level: "hard", topic: "social", lang: "jp" },
+  { content: "おせわに なっております。", translation: "신세를 지고 있습니다 (비즈니스 인사).", level: "hard", topic: "business", lang: "jp" },
+  { content: "よろしく おつたえ ください。", translation: "안부 전해 주세요.", level: "hard", topic: "social", lang: "jp" },
+  { content: "きに しないで ください。", translation: "신경 쓰지 마세요.", level: "hard", topic: "social", lang: "jp" },
+  { content: "おさきに しつれいします。", translation: "먼저 실례하겠습니다 (퇴근 인사).", level: "hard", topic: "business", lang: "jp" },
+  { content: "ごぶさたして おります。", translation: "오랫동안 격조했습니다 (오랜만입니다 정중형).", level: "hard", topic: "greeting", lang: "jp" },
+  { content: "えんりょ します。", translation: "사양하겠습니다.", level: "hard", topic: "social", lang: "jp" },
+  { content: "ざんねんながら さんか できません。", translation: "유감스럽게도 참가할 수 없습니다.", level: "hard", topic: "business", lang: "jp" },
+  { content: "しょうち いたしました。", translation: "알겠습니다 (가장 정중한 표현).", level: "hard", topic: "business", lang: "jp" },
+  { content: "けんとう します。", translation: "검토하겠습니다.", level: "hard", topic: "business", lang: "jp" },
+  { content: "おまちして おります。", translation: "기다리고 있겠습니다.", level: "hard", topic: "polite", lang: "jp" },
+  { content: "きを つけて おかえり ください。", translation: "조심히 돌아가세요.", level: "hard", topic: "polite", lang: "jp" },
+  { content: "もうしわけ ございません。", translation: "변명의 여지가 없습니다 (죄송합니다).", level: "hard", topic: "polite", lang: "jp" },
+];
+
+// 3. 기초 단어 풀 (Word Pool)
+const BASIC_WORD_POOL = [
+  // --- EASY (초급) ---
+  { level: "easy", topic: "Family", eng: "Mother", kor: "어머니", jp: "おかあさん" },
+  { level: "easy", topic: "Family", eng: "Father", kor: "아버지", jp: "おとうさん" },
+  { level: "easy", topic: "Colors", eng: "Red", kor: "빨강", jp: "あか" },
+  { level: "easy", topic: "Colors", eng: "Blue", kor: "파랑", jp: "あお" },
+  { level: "easy", topic: "Numbers", eng: "One", kor: "하나/일", jp: "いち" },
+  { level: "easy", topic: "Food", eng: "Water", kor: "물", jp: "おみず" },
+  { level: "easy", topic: "Body", eng: "Hand", kor: "손", jp: "て" },
+  { level: "easy", topic: "Animals", eng: "Cat", kor: "고양이", jp: "ねこ" },
+  { level: "easy", topic: "Time", eng: "Today", kor: "오늘", jp: "きょう" },
+  { level: "easy", topic: "Nature", eng: "Rain", kor: "비", jp: "あめ" },
+  { level: "easy", topic: "Food", eng: "Bread", kor: "빵", jp: "ぱん" },
+  { level: "easy", topic: "House", eng: "House", kor: "집", jp: "いえ" },
+  { level: "easy", topic: "Verbs", eng: "Sleep", kor: "자다", jp: "ねる" },
+  { level: "easy", topic: "School", eng: "School", kor: "학교", jp: "がっこう" },
+  // (New Easy)
+  { level: "easy", topic: "Objects", eng: "Desk", kor: "책상", jp: "つくえ" },
+  { level: "easy", topic: "Objects", eng: "Chair", kor: "의자", jp: "いす" },
+  { level: "easy", topic: "Objects", eng: "Bag", kor: "가방", jp: "かばん" },
+  { level: "easy", topic: "Objects", eng: "Watch/Clock", kor: "시계", jp: "とけい" },
+  { level: "easy", topic: "Objects", eng: "Umbrella", kor: "우산", jp: "かさ" },
+  { level: "easy", topic: "Objects", eng: "Book", kor: "책", jp: "ほん" },
+  { level: "easy", topic: "Objects", eng: "Phone", kor: "전화", jp: "でんわ" },
+  { level: "easy", topic: "Objects", eng: "Money", kor: "돈", jp: "おかね" },
+  { level: "easy", topic: "Nature", eng: "Tree", kor: "나무", jp: "き" },
+  { level: "easy", topic: "Nature", eng: "Flower", kor: "꽃", jp: "はな" },
+  { level: "easy", topic: "Nature", eng: "Mountain", kor: "산", jp: "やま" },
+  { level: "easy", topic: "Nature", eng: "River", kor: "강", jp: "かわ" },
+  { level: "easy", topic: "Nature", eng: "Sky", kor: "하늘", jp: "そら" },
+  { level: "easy", topic: "Animals", eng: "Dog", kor: "개", jp: "いぬ" },
+  { level: "easy", topic: "Animals", eng: "Fish", kor: "물고기", jp: "さかな" },
+  { level: "easy", topic: "Animals", eng: "Bird", kor: "새", jp: "とり" },
+  { level: "easy", topic: "Body", eng: "Head", kor: "머리", jp: "あたま" },
+  { level: "easy", topic: "Body", eng: "Eye", kor: "눈", jp: "め" },
+  { level: "easy", topic: "Body", eng: "Mouth", kor: "입", jp: "くち" },
+  { level: "easy", topic: "Body", eng: "Ear", kor: "귀", jp: "みみ" },
+  { level: "easy", topic: "Food", eng: "Rice", kor: "밥", jp: "ごはん" },
+  { level: "easy", topic: "Food", eng: "Meat", kor: "고기", jp: "にく" },
+  { level: "easy", topic: "Food", eng: "Apple", kor: "사과", jp: "りんご" },
+  { level: "easy", topic: "People", eng: "Friend", kor: "친구", jp: "ともだち" },
+  { level: "easy", topic: "People", eng: "Teacher", kor: "선생님", jp: "せんせい" },
+  { level: "easy", topic: "Time", eng: "Tomorrow", kor: "내일", jp: "あした" },
+  { level: "easy", topic: "Time", eng: "Yesterday", kor: "어제", jp: "きのう" },
+  { level: "easy", topic: "Place", eng: "Room", kor: "방", jp: "へや" },
+  { level: "easy", topic: "Place", eng: "Toilet", kor: "화장실", jp: "といれ" },
+
+  // --- MEDIUM (중급) ---
+  { level: "medium", topic: "Emotion", eng: "Anxious", kor: "불안한", jp: "ふあんな" },
+  { level: "medium", topic: "Emotion", eng: "Confident", kor: "자신감 있는", jp: "じしんのある" },
+  { level: "medium", topic: "Work", eng: "Colleague", kor: "동료", jp: "どうりょう" },
+  { level: "medium", topic: "Work", eng: "Meeting", kor: "회의", jp: "かいぎ" },
+  { level: "medium", topic: "City", eng: "Subway", kor: "지하철", jp: "ちかてつ" },
+  { level: "medium", topic: "Abstract", eng: "Promise", kor: "약속", jp: "やくそく" },
+  { level: "medium", topic: "Abstract", eng: "Memory", kor: "기억/추억", jp: "おもいで" },
+  { level: "medium", topic: "Health", eng: "Pharmacy", kor: "약국", jp: "やっきょく" },
+  { level: "medium", topic: "Verbs", eng: "Prepare", kor: "준비하다", jp: "じゅんびする" },
+  { level: "medium", topic: "Verbs", eng: "Explain", kor: "설명하다", jp: "せつめいする" },
+  { level: "medium", topic: "Tech", eng: "Screen", kor: "화면", jp: "がめん" },
+  { level: "medium", topic: "City", eng: "Airport", kor: "공항", jp: "くうこう" },
+  { level: "medium", topic: "Adjectives", eng: "Convenient", kor: "편리한", jp: "べんりな" },
+  { level: "medium", topic: "Adjectives", eng: "Famous", kor: "유명한", jp: "ゆうめいな" },
+  // (New Medium)
+  { level: "medium", topic: "Objects", eng: "Wallet", kor: "지갑", jp: "さいふ" },
+  { level: "medium", topic: "Objects", eng: "Key", kor: "열쇠", jp: "かぎ" },
+  { level: "medium", topic: "Objects", eng: "Passport", kor: "여권", jp: "ぱすぽーと" },
+  { level: "medium", topic: "Objects", eng: "Receipt", kor: "영수증", jp: "りょうしゅうしょ" },
+  { level: "medium", topic: "Place", eng: "Hospital", kor: "병원", jp: "びょういん" },
+  { level: "medium", topic: "Place", eng: "Bank", kor: "은행", jp: "ぎんこう" },
+  { level: "medium", topic: "Place", eng: "Library", kor: "도서관", jp: "としょかん" },
+  { level: "medium", topic: "Place", eng: "Park", kor: "공원", jp: "こうえん" },
+  { level: "medium", topic: "Transport", eng: "Train", kor: "전철/기차", jp: "でんしゃ" },
+  { level: "medium", topic: "Transport", eng: "Airplane", kor: "비행기", jp: "ひこうき" },
+  { level: "medium", topic: "Transport", eng: "Ticket", kor: "표", jp: "きっぷ" },
+  { level: "medium", topic: "Weather", eng: "Snow", kor: "눈", jp: "ゆき" },
+  { level: "medium", topic: "Weather", eng: "Wind", kor: "바람", jp: "かぜ" },
+  { level: "medium", topic: "Adjectives", eng: "Busy", kor: "바쁜", jp: "いそがしい" },
+  { level: "medium", topic: "Adjectives", eng: "Difficult", kor: "어려운", jp: "むずかしい" },
+  { level: "medium", topic: "Adjectives", eng: "Easy", kor: "쉬운", jp: "やさしい" },
+  { level: "medium", topic: "Adjectives", eng: "Near", kor: "가까운", jp: "ちかい" },
+  { level: "medium", topic: "Adjectives", eng: "Far", kor: "먼", jp: "とおい" },
+  { level: "medium", topic: "Verbs", eng: "Buy", kor: "사다", jp: "かう" },
+  { level: "medium", topic: "Verbs", eng: "Sell", kor: "팔다", jp: "うる" },
+  { level: "medium", topic: "Verbs", eng: "Wait", kor: "기다리다", jp: "まつ" },
+  { level: "medium", topic: "Verbs", eng: "Use", kor: "사용하다", jp: "つかう" },
+  { level: "medium", topic: "Clothes", eng: "Shoes", kor: "신발", jp: "くつ" },
+  { level: "medium", topic: "Clothes", eng: "Clothes", kor: "옷", jp: "ふく" },
+
+  // --- HARD (고급) ---
+  { level: "hard", topic: "Academic", eng: "Hypothesis", kor: "가설", jp: "かせつ" },
+  { level: "hard", topic: "Academic", eng: "Perspective", kor: "관점", jp: "かんてん" },
+  { level: "hard", topic: "Business", eng: "Negotiation", kor: "협상", jp: "こうしょう" },
+  { level: "hard", topic: "Business", eng: "Investment", kor: "투자", jp: "とうし" },
+  { level: "hard", topic: "Abstract", eng: "Responsibility", kor: "책임", jp: "せきにん" },
+  { level: "hard", topic: "Abstract", eng: "Ambiguous", kor: "모호한", jp: "あいまいな" },
+  { level: "hard", topic: "Politics", eng: "Policy", kor: "정책", jp: "せいさく" },
+  { level: "hard", topic: "Tech", eng: "Artificial", kor: "인공의", jp: "じんこうの" },
+  { level: "hard", topic: "Law", eng: "Regulation", kor: "규제", jp: "きせい" },
+  { level: "hard", topic: "Economy", eng: "Inflation", kor: "물가 상승", jp: "いんふれ" },
+  // (New Hard)
+  { level: "hard", topic: "Business", eng: "Contract", kor: "계약", jp: "けいやく" },
+  { level: "hard", topic: "Business", eng: "Profit", kor: "이익", jp: "りえき" },
+  { level: "hard", topic: "Business", eng: "Strategy", kor: "전략", jp: "せんりゃく" },
+  { level: "hard", topic: "Academic", eng: "Theory", kor: "이론", jp: "りろん" },
+  { level: "hard", topic: "Academic", eng: "Research", kor: "연구", jp: "けんきゅう" },
+  { level: "hard", topic: "Abstract", eng: "Experience", kor: "경험", jp: "けいけん" },
+  { level: "hard", topic: "Abstract", eng: "Result", kor: "결과", jp: "けっか" },
+  { level: "hard", topic: "Abstract", eng: "Possibility", kor: "가능성", jp: "かのうせい" },
+  { level: "hard", topic: "Society", eng: "Environment", kor: "환경", jp: "かんきょう" },
+  { level: "hard", topic: "Society", eng: "Education", kor: "교육", jp: "きょういく" },
+  { level: "hard", topic: "Tech", eng: "Development", kor: "개발", jp: "かいはつ" },
+  { level: "hard", topic: "Emotion", eng: "Satisfaction", kor: "만족", jp: "まんぞく" },
+];
+
+// 4. 히라가나
+const HIRAGANA_CHARACTERS = [
+  { char: 'あ', sound: 'a' }, { char: 'い', sound: 'i' }, { char: 'う', sound: 'u' }, { char: 'え', sound: 'e' }, { char: 'お', sound: 'o' },
+  { char: 'か', sound: 'ka' }, { char: 'き', sound: 'ki' }, { char: 'く', sound: 'ku' }, { char: 'け', sound: 'ke' }, { char: 'こ', sound: 'ko' },
+  { char: 'さ', sound: 'sa' }, { char: 'し', sound: 'shi' }, { char: 'す', sound: 'su' }, { char: 'せ', sound: 'se' }, { char: 'そ', sound: 'so' },
+  { char: 'た', sound: 'ta' }, { char: 'ち', sound: 'chi' }, { char: 'つ', sound: 'tsu' }, { char: 'て', sound: 'te' }, { char: 'と', sound: 'to' },
+  { char: 'な', sound: 'na' }, { char: 'に', sound: 'ni' }, { char: 'ぬ', sound: 'nu' }, { char: 'ね', sound: 'ne' }, { char: 'の', sound: 'no' },
+  { char: 'は', sound: 'ha' }, { char: 'ひ', sound: 'hi' }, { char: 'ふ', sound: 'fu' }, { char: 'へ', sound: 'he' }, { char: 'ほ', sound: 'ho' },
+  { char: 'ま', sound: 'ma' }, { char: 'み', sound: 'mi' }, { char: 'む', sound: 'mu' }, { char: 'め', sound: 'me' }, { char: 'も', sound: 'mo' },
+  { char: 'や', sound: 'ya' }, { char: 'ゆ', sound: 'yu' }, { char: 'よ', sound: 'yo' },
+  { char: 'ら', sound: 'ra' }, { char: 'り', sound: 'ri' }, { char: 'る', sound: 'ru' }, { char: 'れ', sound: 're' }, { char: 'ろ', sound: 'ro' },
+  { char: 'わ', sound: 'wa' }, { char: 'を', sound: 'wo' }, { char: 'ん', sound: 'n' },
+];
+
+/** * UTILS 
+ */
+const speakText = (text, lang) => {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = lang === 'jp' ? 'ja-JP' : 'en-US';
+  utterance.rate = 0.9;
+  window.speechSynthesis.speak(utterance);
+};
+
+// 중복 최소화 필터링 로직 수정 (핵심 부분)
+const getFilteredItems = (pool, level, count, excludeContents = []) => {
+  // 1. 레벨에 맞는 문제들만 추려냄
+  const candidates = pool.filter(item => item.level === level);
+  
+  // 2. 현재 보여지고 있는 문제(excludeContents)를 제외한 '새로운 문제' 후보군
+  const freshCandidates = candidates.filter(item => !excludeContents.includes(item.content));
+  
+  // 3. '새로운 문제' 섞기
+  const shuffledFresh = [...freshCandidates].sort(() => 0.5 - Math.random());
+  
+  // 4. 필요한 개수만큼 뽑기
+  let selected = shuffledFresh.slice(0, count);
+
+  // 5. 만약 새로운 문제가 부족하다면(데이터가 적어서), 이미 봤던 문제 중에서 부족한 만큼 채우기
+  if (selected.length < count) {
+      const remainingCount = count - selected.length;
+      // 제외했던 문제들 중 해당 레벨인 것들을 섞음
+      const staleCandidates = candidates.filter(item => excludeContents.includes(item.content));
+      const shuffledStale = [...staleCandidates].sort(() => 0.5 - Math.random());
+      selected = [...selected, ...shuffledStale.slice(0, remainingCount)];
+  }
+
+  // 6. 최종 섞어서 리턴 (새 문제 + 헌 문제 섞임 방지 위해 한번 더 셔플 권장하지만, 순서대로 나와도 무방)
+  return selected.sort(() => 0.5 - Math.random());
+};
+
+const generateDailyContent = (difficulties = {}, previousContent = null) => {
+  // 이전 콘텐츠가 있다면 제외할 리스트 생성
+  const excludeList = {
+    eng_learn: previousContent?.eng_learn ? previousContent.eng_learn.map(i => i.content) : [],
+    jp_learn: previousContent?.jp_learn ? previousContent.jp_learn.map(i => i.content) : [],
+    eng_basic: previousContent?.eng_basic ? previousContent.eng_basic.map(i => i.content) : [],
+    jp_basic: previousContent?.jp_basic ? previousContent.jp_basic.map(i => i.content) : [],
+  };
+
+  const engLearn = getFilteredItems(ENGLISH_SENTENCES_POOL, difficulties.eng_learn || 'medium', 10, excludeList.eng_learn)
+      .map((item, i) => ({ ...item, id: `eng_L_${i}` }));
+
+  const jpLearn = getFilteredItems(JAPANESE_SENTENCES_POOL, difficulties.jp_learn || 'easy', 10, excludeList.jp_learn)
+      .map((item, i) => ({ ...item, id: `jp_L_${i}` }));
+
+  const engBasic = getFilteredItems(BASIC_WORD_POOL, difficulties.eng_basic || 'medium', 10, excludeList.eng_basic)
+      .map((item, i) => ({ 
+        id: `eng_B_${i}`, content: item.eng, translation: item.kor, studyTranslation: `${item.kor} (${item.topic})`, 
+        type: "vocab", topic: item.topic, lang: "en", level: item.level 
+      }));
+
+  const jpBasic = getFilteredItems(BASIC_WORD_POOL, difficulties.jp_basic || 'easy', 10, excludeList.jp_basic)
+      .map((item, i) => ({ 
+        id: `jp_B_${i}`, content: item.jp, translation: item.kor, studyTranslation: `${item.kor} (${item.topic})`, 
+        type: "vocab", topic: item.topic, lang: "jp", level: item.level 
+      }));
+
+  // 히라가나는 중복 허용 (풀이 작음)
+  const hiragana = [...HIRAGANA_CHARACTERS].sort(() => 0.5 - Math.random()).slice(0, 10).map((item, i) => ({
+    id: `hira_${i}`, content: item.char, translation: item.sound, type: "char", lang: "jp", level: 'easy'
+  }));
+
+  return { eng_learn: engLearn, jp_learn: jpLearn, eng_basic: engBasic, jp_basic: jpBasic, hiragana: hiragana };
+};
+
+/**
+ * MAIN COMPONENT
+ */
+export default function DailyLangApp() {
+  const [currentView, setCurrentView] = useState('home'); 
+  const [activeCategory, setActiveCategory] = useState(null);
+  const [showResetModal, setShowResetModal] = useState(false);
+
+  // Settings
+  const [settings, setSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dailylang_settings_v15'); 
+      return saved ? JSON.parse(saved) : {
+        darkMode: true, 
+        quizCount: 10,           
+        feedbackDelay: 0.5,      
+        timerDuration: 30,       
+        narrativeRatio: 10,      
+        difficulties: { 
+          eng_learn: 'medium',   
+          jp_learn: 'easy',      
+          eng_basic: 'medium',   
+          jp_basic: 'easy'       
+        }
+      };
+    } catch {
+      return { 
+          darkMode: true, quizCount: 10, feedbackDelay: 0.5, timerDuration: 30, narrativeRatio: 10, 
+          difficulties: { eng_learn: 'medium', jp_learn: 'easy', eng_basic: 'medium', jp_basic: 'easy' } 
+      };
+    }
+  });
+
+  const [dailyContent, setDailyContent] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dailylang_content_v15');
+      if (saved) return JSON.parse(saved);
+      return generateDailyContent(settings.difficulties);
+    } catch {
+      return generateDailyContent(settings.difficulties);
+    }
+  });
+
+  const [stats, setStats] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dailylang_stats_v15');
+      return saved ? JSON.parse(saved) : { history: [] };
+    } catch { return { history: [] }; }
+  });
+
+  const [quizState, setQuizState] = useState({ questions: [], currentIndex: 0, score: 0, feedback: null, timeLeft: 30 });
+
+  useEffect(() => {
+    if (settings.darkMode) document.documentElement.classList.add('dark');
+    else document.documentElement.classList.remove('dark');
+    localStorage.setItem('dailylang_settings_v15', JSON.stringify(settings));
+  }, [settings]);
+
+  useEffect(() => localStorage.setItem('dailylang_content_v15', JSON.stringify(dailyContent)), [dailyContent]);
+  useEffect(() => localStorage.setItem('dailylang_stats_v15', JSON.stringify(stats)), [stats]);
+
+  const handleResetConfirm = () => {
+    // 현재 dailyContent를 넘겨서, 이것과 다른 문제들을 생성하도록 요청
+    const newContent = generateDailyContent(settings.difficulties, dailyContent);
+    setDailyContent(newContent);
+    setShowResetModal(false);
+  };
+
+  const startStudy = (category) => {
+    setActiveCategory(category);
+    setCurrentView('study');
+  };
+
+  const startQuiz = () => {
+    const sourceContent = dailyContent[activeCategory] || [];
+    if (sourceContent.length === 0) return;
+
+    let quizQuestions = [];
+    const totalQ = settings.quizCount;
+    const narrativeCount = Math.floor(totalQ * (settings.narrativeRatio / 100));
+    
+    let typePool = [];
+    for(let i=0; i<narrativeCount; i++) typePool.push('narrative'); 
+    while(typePool.length < totalQ) typePool.push('choice'); 
+    typePool.sort(() => 0.5 - Math.random());
+
+    for (let i = 0; i < totalQ; i++) {
+      const sourceItem = sourceContent[i % sourceContent.length]; 
+      let pType = typePool[i];
+
+      if (pType === 'narrative') {
+          pType = Math.random() > 0.5 ? 'blank' : 'narrative';
+      } else {
+          pType = 'choice'; 
+      }
+      
+      if(activeCategory === 'hiragana') pType = 'choice';
+
+      quizQuestions.push({
+        ...sourceItem,
+        problemType: pType,
+        options: pType === 'choice' ? generateOptions(sourceItem, activeCategory) : null,
+      });
+    }
+
+    setQuizState({
+      questions: quizQuestions,
+      currentIndex: 0,
+      score: 0,
+      feedback: null,
+      timeLeft: settings.timerDuration 
+    });
+    setCurrentView('quiz');
+  };
+
+  const generateOptions = (correctItem, category) => {
+    let pool = [];
+    if (category === 'eng_learn') pool = ENGLISH_SENTENCES_POOL;
+    else if (category === 'jp_learn') pool = JAPANESE_SENTENCES_POOL;
+    else if (category === 'eng_basic') pool = BASIC_WORD_POOL.map(i => ({ translation: i.kor, topic: i.topic }));
+    else if (category === 'jp_basic') pool = BASIC_WORD_POOL.map(i => ({ translation: i.kor, topic: i.topic }));
+    else if (category === 'hiragana') pool = HIRAGANA_CHARACTERS.map(i => ({ translation: i.sound }));
+
+    let distractors = [];
+    if (correctItem.topic) {
+        distractors = pool.filter(i => i.topic === correctItem.topic && i.translation !== correctItem.translation);
+    }
+    
+    if (distractors.length < 4) {
+        const remaining = pool.filter(i => i.translation !== correctItem.translation && !distractors.includes(i));
+        const shuffledRemaining = remaining.sort(() => 0.5 - Math.random());
+        distractors = [...distractors, ...shuffledRemaining];
+    }
+
+    const wrongOptions = Array.from(new Set(distractors.map(i => i.translation))).slice(0, 4);
+    while (wrongOptions.length < 4) wrongOptions.push("오답"); 
+
+    return [...wrongOptions, correctItem.translation].sort(() => 0.5 - Math.random());
+  };
+
+  const handleAnswer = (isCorrect) => {
+    const points = isCorrect ? (100 / settings.quizCount) : 0;
+    setQuizState(prev => ({ ...prev, score: prev.score + points, feedback: isCorrect ? 'correct' : 'wrong' }));
+
+    setTimeout(() => {
+      setQuizState(prev => {
+        if (prev.currentIndex + 1 >= prev.questions.length) {
+          finishQuiz(prev.score + points); 
+          return prev;
+        }
+        return { ...prev, currentIndex: prev.currentIndex + 1, feedback: null, timeLeft: settings.timerDuration };
+      });
+    }, settings.feedbackDelay * 1000); 
+  };
+
+  const finishQuiz = (finalScore) => {
+    const today = new Date().toISOString().split('T')[0];
+    const newHistory = [...(stats.history || []), { date: today, score: Math.round(finalScore), category: activeCategory }];
+    setStats({ ...stats, history: newHistory });
+    setCurrentView('result');
+    setTimeout(() => setDailyContent(generateDailyContent(settings.difficulties, dailyContent)), 1000);
+  };
+
+  const updateDifficulty = (key, value) => {
+      setSettings(prev => ({
+          ...prev,
+          difficulties: { ...prev.difficulties, [key]: value }
+      }));
+      // FIX: 난이도 변경 즉시 해당 카테고리 문제 재생성
+      let newItems = [];
+      if (key === 'eng_learn') {
+          newItems = getFilteredItems(ENGLISH_SENTENCES_POOL, value, 10).map((item, i) => ({ ...item, id: `eng_L_${i}` }));
+      } else if (key === 'jp_learn') {
+          newItems = getFilteredItems(JAPANESE_SENTENCES_POOL, value, 10).map((item, i) => ({ ...item, id: `jp_L_${i}` }));
+      } else if (key === 'eng_basic') {
+          newItems = getFilteredItems(BASIC_WORD_POOL, value, 10).map((item, i) => ({ 
+            id: `eng_B_${i}`, content: item.eng, translation: item.kor, studyTranslation: `${item.kor} (${item.topic})`, 
+            type: "vocab", topic: item.topic, lang: "en", level: item.level 
+          }));
+      } else if (key === 'jp_basic') {
+          newItems = getFilteredItems(BASIC_WORD_POOL, value, 10).map((item, i) => ({ 
+            id: `jp_B_${i}`, content: item.jp, translation: item.kor, studyTranslation: `${item.kor} (${item.topic})`, 
+            type: "vocab", topic: item.topic, lang: "jp", level: item.level 
+          }));
+      }
+
+      setDailyContent(prev => ({
+          ...prev,
+          [key]: newItems
+      }));
+  };
+
+  const handleUpdateTimer = useCallback((action) => {
+    setQuizState(prev => {
+        const newTime = typeof action === 'function' ? action(prev.timeLeft) : action;
+        return { ...prev, timeLeft: newTime };
+    });
+  }, []);
+
+  const renderHome = () => {
+    const today = new Date().toISOString().split('T')[0];
+    const history = stats.history || [];
+    const sessions = history.filter(h => h.date === today);
+    const avgScore = sessions.length > 0 ? Math.round(sessions.reduce((a, b) => a + b.score, 0) / sessions.length) : 0;
+
+    return (
+      <div className="space-y-6 p-4 max-w-md mx-auto">
+        <header className="flex justify-between items-center mb-4">
+          <div>
+            <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-500 to-purple-600">DailyLang Master</h1>
+            <span className="text-xs text-gray-400">매일 새로운 10개의 학습</span>
+          </div>
+          <button onClick={() => setCurrentView('settings')} className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"><Settings /></button>
+        </header>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow border dark:border-gray-700">
+            <div className="flex items-center gap-2 text-gray-500 mb-2"><BarChart2 size={16} /><span>평균 점수</span></div>
+            <div className="text-3xl font-bold dark:text-white">{avgScore}점</div>
+          </div>
+          <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow border dark:border-gray-700">
+            <div className="flex items-center gap-2 text-gray-500 mb-2"><BookOpen size={16} /><span>오늘 학습</span></div>
+            <div className="text-3xl font-bold dark:text-white">{sessions.length}회</div>
+          </div>
+        </div>
+
+        <div className="grid gap-3">
+          <MenuCard title="영어 회화" sub="여행, 일상, 감정 표현" color="bg-blue-500" icon={<Plane />} onClick={() => startStudy('eng_learn')} difficulty={settings.difficulties.eng_learn} />
+          <MenuCard title="일본어 회화" sub="여행, 온천, 히라가나 전용" color="bg-red-500" icon={<Coffee />} onClick={() => startStudy('jp_learn')} difficulty={settings.difficulties.jp_learn} />
+          <MenuCard title="영어 기초 단어" sub="50가지 주제별 필수 단어" color="bg-indigo-500" icon={<GraduationCap />} onClick={() => startStudy('eng_basic')} difficulty={settings.difficulties.eng_basic} />
+          <MenuCard title="일본어 기초 단어" sub="히라가나 주제별 단어" color="bg-pink-500" icon={<GraduationCap />} onClick={() => startStudy('jp_basic')} difficulty={settings.difficulties.jp_basic} />
+          <MenuCard title="히라가나 연습" sub="글자와 소리 익히기" color="bg-green-500" icon={<Grid />} onClick={() => startStudy('hiragana')} />
+        </div>
+
+        <button onClick={() => setShowResetModal(true)} className="w-full py-4 rounded-xl bg-gray-100 dark:bg-gray-800 font-bold text-gray-600 dark:text-gray-300 flex justify-center gap-2">
+          <RefreshCw size={18} /><span>전체 내용 교체</span>
+        </button>
+        <p className="text-xs text-center text-gray-400 mt-2">*교체 시 직전과 다른 문제가 나오도록 최적화됩니다.</p>
+
+        {showResetModal && (
+             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-2xl max-w-sm w-full">
+                    <h3 className="text-lg font-bold mb-4 text-red-500">새로운 내용으로 교체</h3>
+                    <p className="text-gray-600 dark:text-gray-300 mb-6">현재 학습한 내용을 제외하고 새로운 문제들로 구성합니다.</p>
+                    <div className="flex gap-3">
+                        <button onClick={() => setShowResetModal(false)} className="flex-1 py-3 rounded-xl bg-gray-200 dark:bg-gray-700 font-bold">취소</button>
+                        <button onClick={handleResetConfirm} className="flex-1 py-3 rounded-xl bg-red-500 text-white font-bold">교체하기</button>
+                    </div>
+                </div>
+             </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderStudy = () => {
+    const content = dailyContent[activeCategory] || [];
+    return (
+      <div className="flex flex-col h-full p-4 max-w-md mx-auto">
+        <div className="flex items-center mb-6">
+          <button onClick={() => setCurrentView('home')} className="mr-4 dark:text-white"><ArrowLeft /></button>
+          <div>
+              <h2 className="text-xl font-bold dark:text-white">학습하기</h2>
+              <span className="text-xs text-blue-500 font-bold uppercase">
+                  {settings.difficulties[activeCategory] ? `${settings.difficulties[activeCategory].toUpperCase()} LEVEL` : ''}
+              </span>
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto space-y-4 pb-24">
+          {content.map((item, idx) => (
+            <div key={idx} className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm border dark:border-gray-700">
+              <div className="flex justify-between mb-2">
+                  <div className="text-lg font-bold dark:text-white pr-2">{item.content}</div>
+                  <button onClick={() => speakText(item.content, item.lang)} className="text-blue-500"><Volume2 size={20} /></button>
+              </div>
+              <div className="text-gray-600 dark:text-gray-400">
+                {item.studyTranslation || item.translation}
+              </div>
+              {item.level && (
+                  <div className="mt-2 text-xs text-gray-400 border-t pt-2 dark:border-gray-700 uppercase">
+                      Level: {item.level}
+                  </div>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/90 dark:bg-gray-900 border-t dark:border-gray-800 flex justify-center">
+            <button onClick={startQuiz} className="w-full max-w-md bg-green-600 text-white font-bold py-4 rounded-xl flex justify-center gap-2">
+              <span>문제 풀기 시작</span><ChevronRight />
+            </button>
+        </div>
+      </div>
+    );
+  };
+
+  const renderQuiz = () => {
+    if (!quizState.questions || quizState.questions.length === 0) return <div>로딩 중...</div>;
+    return <QuizInterface 
+        question={quizState.questions[quizState.currentIndex]} 
+        total={quizState.questions.length} 
+        current={quizState.currentIndex + 1} 
+        timeLeft={quizState.timeLeft}
+        updateTimer={handleUpdateTimer}
+        feedback={quizState.feedback}
+        onAnswer={handleAnswer}
+        feedbackDelay={settings.feedbackDelay}
+        onExit={() => setCurrentView('home')}
+    />;
+  };
+
+  const renderResult = () => (
+    <div className="h-screen flex flex-col items-center justify-center p-6 max-w-md mx-auto">
+      <div className="text-center mb-8">
+        <div className="text-6xl mb-2">🎉</div>
+        <h2 className="text-3xl font-bold dark:text-white">학습 완료!</h2>
+      </div>
+      <div className="bg-white dark:bg-gray-800 p-8 rounded-3xl shadow-xl w-full mb-6 text-center border-2 border-blue-500">
+        <div className="text-sm text-gray-500 mb-2">최종 점수</div>
+        <div className="text-7xl font-black text-blue-600 mb-4">{Math.round(quizState.score)}</div>
+      </div>
+      <button onClick={() => setCurrentView('home')} className="w-full bg-gray-800 text-white font-bold py-4 rounded-xl">홈으로</button>
+    </div>
+  );
+
+  const renderSettings = () => (
+    <div className="p-4 max-w-md mx-auto space-y-6 pb-20 overflow-y-auto h-full">
+        <div className="flex items-center mb-4">
+            <button onClick={() => setCurrentView('home')} className="mr-4 dark:text-white"><ArrowLeft /></button>
+            <h2 className="text-2xl font-bold dark:text-white">설정</h2>
+        </div>
+        
+        <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm flex justify-between items-center">
+            <span className="font-bold dark:text-white">다크 모드</span>
+            <button onClick={() => setSettings({...settings, darkMode: !settings.darkMode})} className={`w-12 h-7 rounded-full p-1 transition-colors ${settings.darkMode ? 'bg-blue-600' : 'bg-gray-300'}`}>
+                <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${settings.darkMode ? 'translate-x-5' : ''}`} />
+            </button>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm">
+            <div className="flex justify-between mb-2 font-bold dark:text-white">
+                <span>문제 풀이 후 대기 시간</span>
+                <span className="text-blue-500">{settings.feedbackDelay}초</span>
+            </div>
+            <input type="range" min="0.5" max="3.0" step="0.5" value={settings.feedbackDelay} onChange={(e) => setSettings({...settings, feedbackDelay: parseFloat(e.target.value)})} className="w-full accent-blue-600" />
+            <div className="flex justify-between text-xs text-gray-400"><span>0.5초</span><span>3.0초</span></div>
+        </div>
+
+        <div className="space-y-3">
+            <h3 className="font-bold text-gray-500 text-sm ml-1">학습 난이도 설정 (즉시 반영)</h3>
+            {[
+                { key: 'eng_learn', label: '영어 회화' },
+                { key: 'jp_learn', label: '일본어 회화' },
+                { key: 'eng_basic', label: '영어 기초 단어' },
+                { key: 'jp_basic', label: '일본어 기초 단어' }
+            ].map(item => (
+                <div key={item.key} className="bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-sm">
+                    <div className="flex justify-between items-center mb-2">
+                        <span className="font-bold dark:text-white text-sm">{item.label}</span>
+                        <span className="text-xs text-blue-500 font-bold uppercase">{settings.difficulties[item.key]}</span>
+                    </div>
+                    <div className="flex gap-1">
+                        {['easy', 'medium', 'hard'].map(level => (
+                            <button
+                                key={level}
+                                onClick={() => updateDifficulty(item.key, level)}
+                                className={`flex-1 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                                    settings.difficulties[item.key] === level 
+                                    ? 'bg-blue-50 border-blue-500 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' 
+                                    : 'border-gray-200 dark:border-gray-700 text-gray-400'
+                                }`}
+                            >
+                                {level === 'easy' ? '초급' : level === 'medium' ? '중급' : '고급'}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            ))}
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm">
+            <div className="flex justify-between mb-2 font-bold dark:text-white">
+                <span>주관식 비율</span>
+                <span className="text-blue-500">{settings.narrativeRatio}%</span>
+            </div>
+            <input type="range" min="0" max="100" step="10" value={settings.narrativeRatio} onChange={(e) => setSettings({...settings, narrativeRatio: parseInt(e.target.value)})} className="w-full accent-blue-600" />
+            <div className="flex justify-between text-xs text-gray-400"><span>객관식 100%</span><span>주관식 100%</span></div>
+        </div>
+        <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm">
+            <label className="block font-bold mb-2 dark:text-white">문제 수: {settings.quizCount}</label>
+            <input type="range" min="5" max="20" step="5" value={settings.quizCount} onChange={(e) => setSettings({...settings, quizCount: parseInt(e.target.value)})} className="w-full accent-blue-600" />
+        </div>
+        <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm">
+            <label className="block font-bold mb-2 dark:text-white">타이머: {settings.timerDuration}초</label>
+            <input type="range" min="10" max="60" step="10" value={settings.timerDuration} onChange={(e) => setSettings({...settings, timerDuration: parseInt(e.target.value)})} className="w-full accent-blue-600" />
+        </div>
+    </div>
+  );
+
+  return (
+    <div className={`min-h-screen transition-colors duration-300 font-sans ${settings.darkMode ? 'dark bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'}`}>
+      {currentView === 'home' && renderHome()}
+      {currentView === 'study' && renderStudy()}
+      {currentView === 'quiz' && renderQuiz()}
+      {currentView === 'result' && renderResult()}
+      {currentView === 'settings' && renderSettings()}
+    </div>
+  );
+}
+
+// -- SUB COMPONENTS --
+
+function MenuCard({ title, sub, color, icon, onClick, difficulty }) {
+  return (
+    <button onClick={onClick} className={`${color} w-full text-left p-6 rounded-2xl shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all relative overflow-hidden text-white`}>
+      <div className="absolute right-[-10px] top-[-10px] opacity-20 transform scale-150 rotate-12">{icon}</div>
+      <div className="flex justify-between items-start relative z-10">
+          <h3 className="text-xl font-bold">{title}</h3>
+          {difficulty && <span className="bg-black/20 px-2 py-1 rounded text-xs font-bold uppercase">{difficulty}</span>}
+      </div>
+      <div className="text-white/90 text-sm font-medium relative z-10 mt-1">{sub}</div>
+    </button>
+  );
+}
+
+function QuizInterface({ question, total, current, timeLeft, updateTimer, feedback, onAnswer, feedbackDelay, onExit }) {
+    const [inputValue, setInputValue] = useState("");
+    
+    // SAFE TIMER
+    useEffect(() => {
+        setInputValue("");
+        const timer = setInterval(() => {
+            if (!feedback) {
+                updateTimer(prev => {
+                    if (prev <= 1) { onAnswer(false); return 0; }
+                    return prev - 1;
+                });
+            }
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [question, feedback]); 
+
+    const renderContent = () => {
+        if (question.problemType === 'choice') {
+            return (
+                <div className="grid gap-3 w-full">
+                    {question.options.map((opt, i) => (
+                        <button key={i} disabled={!!feedback} onClick={() => onAnswer(opt === question.translation)} 
+                        className={`p-4 rounded-xl text-left border-2 font-bold text-lg transition-all dark:text-white 
+                        ${feedback && opt === question.translation ? 'border-green-500 bg-green-100 text-green-800' : 'border-gray-200 dark:border-gray-700 hover:border-blue-500'}`}>
+                            {opt}
+                        </button>
+                    ))}
+                </div>
+            );
+        } else if (question.problemType === 'blank' || question.problemType === 'narrative') {
+            return (
+                <div className="space-y-4 w-full">
+                    <p className="text-sm text-gray-500 font-bold">한국어 뜻을 입력하세요:</p>
+                    <textarea value={inputValue} onChange={(e) => setInputValue(e.target.value)} disabled={!!feedback} className="w-full p-4 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-transparent h-32 text-lg focus:border-blue-500 outline-none dark:text-white" placeholder="정답 입력..." />
+                    <button onClick={() => {
+                        const clean = (str) => str.replace(/[\s?!.]/g, '').toLowerCase();
+                        const input = clean(inputValue);
+                        const target = clean(question.translation);
+                        onAnswer(input === target);
+                    }} disabled={!!feedback || !inputValue} className="w-full bg-blue-600 text-white font-bold py-4 rounded-xl">제출하기</button>
+                </div>
+            );
+        }
+    };
+
+    return (
+        <div className="max-w-md mx-auto h-full flex flex-col p-4 relative">
+             {feedback && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/95 dark:bg-gray-900/95 backdrop-blur-md rounded-xl animate-fade-in">
+                    <div className={`p-8 rounded-3xl shadow-2xl flex flex-col items-center w-full max-w-xs border-4 ${feedback === 'correct' ? 'border-green-500 bg-green-50 dark:bg-green-900/20' : 'border-red-500 bg-red-50 dark:bg-red-900/20'}`}>
+                        {feedback === 'correct' ? <Check size={64} className="text-green-600" /> : <X size={64} className="text-red-600" />}
+                        <h2 className="text-3xl font-black mt-4 dark:text-white">{feedback === 'correct' ? '정답!' : '오답'}</h2>
+                        {feedback === 'wrong' && <div className="mt-4 text-lg font-bold text-gray-800 dark:text-gray-200">{question.translation}</div>}
+                    </div>
+                </div>
+            )}
+            
+            <div className="flex justify-between items-center mb-6 pt-2">
+                <button onClick={onExit} className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
+                     <X size={28} className="text-gray-500 dark:text-gray-400" />
+                </button>
+                
+                <div className="flex items-center gap-2"><span className="text-sm font-bold text-gray-400">문제 {current}/{total}</span></div>
+
+                <div className={`flex items-center gap-2 px-3 py-2 rounded-xl shadow-sm border-2 font-mono font-bold text-lg transition-all ${timeLeft < 10 ? 'bg-red-100 border-red-500 text-red-600 animate-pulse' : 'bg-white dark:bg-gray-800 border-blue-500 text-blue-600 dark:text-white'}`}>
+                    <Clock size={20} />
+                    <span>{typeof timeLeft === 'number' ? timeLeft : 0}s</span>
+                </div>
+            </div>
+
+            <div className="flex-1 flex flex-col items-center pt-8">
+                <div className="text-center mb-10 w-full relative">
+                    <h2 className="text-3xl font-black text-gray-800 dark:text-white mb-4 leading-snug">{question.content}</h2>
+                    <button onClick={() => speakText(question.content, question.lang)} className="absolute -right-2 top-0 p-2 text-blue-500 hover:text-blue-700 transition-colors"><Volume2 /></button>
+                </div>
+                {renderContent()}
+            </div>
+        </div>
+    );
+}
